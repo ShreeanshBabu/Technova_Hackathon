@@ -4,6 +4,7 @@ import { ApiError } from '../utils/apiError.js';
 import { apiSuccess } from '../utils/apiResponse.js';
 import { logActivity } from '../utils/logActivity.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
+import { getLocalFaculty } from '../utils/mockData.js';
 
 const FACULTY_CLOUD_FOLDER = 'cse/faculty';
 
@@ -70,10 +71,20 @@ function parseFacultyBody(body) {
 }
 
 /**
- * All faculty sorted by display order.
+ * All faculty sorted by display order. Fallback to local data if DB is empty or offline.
  */
 export const getAllFaculty = asyncHandler(async (req, res) => {
-  const faculty = await Faculty.find().sort({ displayOrder: 1, createdAt: 1 });
+  let faculty = [];
+  try {
+    faculty = await Faculty.find().sort({ displayOrder: 1, createdAt: 1 });
+  } catch (err) {
+    // DB error, fallback to local
+  }
+
+  if (!faculty || faculty.length === 0) {
+    faculty = getLocalFaculty();
+  }
+  
   res.status(200).json(apiSuccess({ faculty }));
 });
 
